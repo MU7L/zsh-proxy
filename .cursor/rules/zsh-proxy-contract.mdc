@@ -1,0 +1,71 @@
+---
+description: zsh-proxy 插件接口契约（代理开关/端口/状态）
+alwaysApply: true
+---
+
+# zsh-proxy：接口契约（必须遵循）
+
+当实现/修改 `zsh-proxy`（Oh My Zsh 插件）时，必须满足以下对外行为与命名约定。
+
+## 必须提供的全局变量
+
+- `ZSH_PROXY_HOST`：默认 `127.0.0.1`
+- `ZSH_PROXY_PORT`：默认 `7890`
+- `ZSH_PROXY_ENABLED`：默认 `0`；开启后为 `1`
+  - 含义：仅代表“本 shell 会话中插件已开启代理”的**状态标识**，不是网络连通性探测。
+
+## 必须提供的函数
+
+- `proxy-on [port]`
+  - 启用代理；传入 `port` 时以参数优先，并同步更新 `ZSH_PROXY_PORT`
+  - 成功返回码 `0`；失败非 `0`（如端口非法）
+
+- `proxy-off`
+  - 禁用代理；尽量恢复 `proxy-on` 前保存的相关环境变量值
+  - 成功返回码 `0`
+
+- `proxy-port [port]`
+  - 无参：输出当前端口（纯数字、单行）
+  - 有参：设置端口（仅修改配置；**不应隐式开启代理**）
+  - 端口非法返回非 `0`
+
+- `proxy-enabled`
+  - 用于脚本判断代理状态
+  - 开启返回 `0`；关闭返回 `1`（shell 约定：true=0 / false=1）
+  - 默认不输出（避免干扰脚本）
+
+## 代理环境变量（必须设置与清理）
+
+启用代理时至少设置以下变量（大小写都要）为：
+
+- `http://$ZSH_PROXY_HOST:$ZSH_PROXY_PORT`
+
+变量列表：
+
+- `http_proxy` / `https_proxy` / `all_proxy`
+- `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY`
+
+禁用代理时：
+
+- 优先恢复启用前的原值
+- 启用前不存在的变量应 `unset`
+
+## 状态与幂等性（必须）
+
+- 重复执行 `proxy-on` 不应导致状态错误；以最后一次配置（端口）为准
+- 重复执行 `proxy-off` 不应报错
+- `proxy-on` 成功后必须设置 `ZSH_PROXY_ENABLED=1`
+- `proxy-off` 成功后必须设置 `ZSH_PROXY_ENABLED=0`
+
+## 端口校验（必须）
+
+- `port` 必须为整数，且 \(1 \le port \le 65535\)
+- 非法端口：
+  - 不得改变现有端口与代理状态
+  - 返回非 `0`，并将简短错误信息输出到 stderr
+
+## 文件与内部变量命名（必须）
+
+- 插件入口文件名必须为 `zsh-proxy.plugin.zsh`
+- 内部临时变量必须使用 `_ZSH_PROXY_` 前缀，避免污染用户环境
+

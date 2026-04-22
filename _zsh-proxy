@@ -1,0 +1,29 @@
+#compdef proxy-on proxy-off proxy-port proxy-enabled
+
+_zsh_proxy_port_range_hint=(
+  'port:proxy port (1-65535)'
+)
+
+_zsh_proxy_complete_port() {
+  # We don't try to generate 1..65535 candidates; just provide a helpful hint.
+  _message -r 'port (1-65535)'
+}
+
+case "$service" in
+  (proxy-on)
+    _arguments -S -s \
+      '1:port:_zsh_proxy_complete_port'
+    ;;
+  (proxy-off)
+    _arguments -S -s
+    ;;
+  (proxy-port)
+    _arguments -S -s \
+      '1:port:_zsh_proxy_complete_port'
+    ;;
+  (proxy-enabled)
+    _arguments -S -s \
+      '--print[print 1/0 instead of exit status only]'
+    ;;
+esac
+
